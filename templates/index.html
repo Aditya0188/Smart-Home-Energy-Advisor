@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Smart Home Energy Advisor — Home{% endblock %}
+
+{% block content %}
+
+<!-- ── HERO ──────────────────────────────────────────────── -->
+<section class="hero-section text-center py-5">
+  <div class="container py-4">
+    <div class="hero-icon mb-4">
+      <i class="bi bi-lightning-charge-fill"></i>
+    </div>
+    <h1 class="display-4 fw-bold mb-3">
+      Smart Home <span class="text-accent">Energy Advisor</span>
+    </h1>
+    <p class="lead text-muted mb-4 mx-auto" style="max-width:620px">
+      AI-powered electricity management for your household.
+      Track appliances, estimate bills, and get personalised
+      energy-saving recommendations — all in one place.
+    </p>
+    <div class="d-flex gap-3 justify-content-center flex-wrap">
+      <a href="{{ url_for('main.appliances') }}" class="btn btn-primary btn-lg px-4">
+        <i class="bi bi-plug me-2"></i>Start Energy Analysis
+      </a>
+      <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-secondary btn-lg px-4">
+        <i class="bi bi-speedometer2 me-2"></i>View Dashboard
+      </a>
+    </div>
+    {% if not watsonx_active %}
+    <div class="alert alert-warning d-inline-flex align-items-center gap-2 mt-4 px-4 py-2" style="border-radius:10px;">
+      <i class="bi bi-info-circle-fill"></i>
+      <small>Running in <strong>Demo Mode</strong>. Add IBM API credentials in <code>.env</code> to enable full AI.</small>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- ── STATS STRIP ────────────────────────────────────────── -->
+<section class="py-4 stats-strip">
+  <div class="container">
+    <div class="row g-3 text-center">
+      <div class="col-6 col-md-3">
+        <div class="stat-pill">
+          <div class="stat-number text-warning">28+</div>
+          <div class="stat-label">Appliances tracked</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-pill">
+          <div class="stat-number text-success">30%</div>
+          <div class="stat-label">Avg. bill reduction</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-pill">
+          <div class="stat-number text-info">AI</div>
+          <div class="stat-label">IBM Granite powered</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-pill">
+          <div class="stat-number text-danger">24/7</div>
+          <div class="stat-label">Smart monitoring</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FEATURE CARDS ──────────────────────────────────────── -->
+<section class="py-5">
+  <div class="container">
+    <h2 class="text-center fw-semibold mb-5">Everything you need to manage your energy</h2>
+    <div class="row g-4">
+
+      <div class="col-md-6 col-lg-3">
+        <div class="feature-card h-100">
+          <div class="feature-icon bg-warning-subtle text-warning mb-3">
+            <i class="bi bi-chat-dots-fill"></i>
+          </div>
+          <h5 class="fw-semibold">AI Chat Advisor</h5>
+          <p class="text-muted small">Ask questions in plain English. Watt, your AI assistant, gives personalised answers powered by IBM Granite.</p>
+          <a href="{{ url_for('main.chat') }}" class="btn btn-sm btn-outline-warning mt-auto">Open Chat →</a>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-3">
+        <div class="feature-card h-100">
+          <div class="feature-icon bg-info-subtle text-info mb-3">
+            <i class="bi bi-speedometer2"></i>
+          </div>
+          <h5 class="fw-semibold">Energy Dashboard</h5>
+          <p class="text-muted small">Real-time charts showing consumption breakdown, efficiency score, monthly trends, and anomaly alerts.</p>
+          <a href="{{ url_for('main.dashboard') }}" class="btn btn-sm btn-outline-info mt-auto">View Dashboard →</a>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-3">
+        <div class="feature-card h-100">
+          <div class="feature-icon bg-success-subtle text-success mb-3">
+            <i class="bi bi-plug-fill"></i>
+          </div>
+          <h5 class="fw-semibold">Appliance Tracker</h5>
+          <p class="text-muted small">Add your appliances with wattage and usage hours. Calculate per-appliance cost and identify power hogs instantly.</p>
+          <a href="{{ url_for('main.appliances') }}" class="btn btn-sm btn-outline-success mt-auto">Track Appliances →</a>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-3">
+        <div class="feature-card h-100">
+          <div class="feature-icon bg-danger-subtle text-danger mb-3">
+            <i class="bi bi-receipt-cutoff"></i>
+          </div>
+          <h5 class="fw-semibold">Bill Estimator</h5>
+          <p class="text-muted small">Get itemised bill estimates with peak/off-peak breakdown, fixed charges, and month-over-month comparison.</p>
+          <a href="{{ url_for('main.dashboard') }}#bill-section" class="btn btn-sm btn-outline-danger mt-auto">Estimate Bill →</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── HOW IT WORKS ────────────────────────────────────────── -->
+<section class="py-5 how-section">
+  <div class="container">
+    <h2 class="text-center fw-semibold mb-5">How it works</h2>
+    <div class="row g-4 justify-content-center">
+
+      <div class="col-md-4 text-center">
+        <div class="step-circle mb-3">1</div>
+        <h5 class="fw-semibold">Enter your appliances</h5>
+        <p class="text-muted small">Add each appliance's wattage, quantity, and daily usage hours. Or load our demo household in one click.</p>
+      </div>
+
+      <div class="col-md-4 text-center">
+        <div class="step-circle mb-3">2</div>
+        <h5 class="fw-semibold">Analyse consumption</h5>
+        <p class="text-muted small">The dashboard calculates your kWh, estimates your bill, identifies top consumers, and flags anomalies.</p>
+      </div>
+
+      <div class="col-md-4 text-center">
+        <div class="step-circle mb-3">3</div>
+        <h5 class="fw-semibold">Get AI recommendations</h5>
+        <p class="text-muted small">Chat with Watt, your AI advisor, for personalised tips on reducing your bill and optimising usage schedules.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── QUICK-START CTA ─────────────────────────────────────── -->
+<section class="py-5 text-center">
+  <div class="container">
+    <div class="cta-box p-5 rounded-4">
+      <h3 class="fw-bold mb-3">Ready to cut your electricity bill?</h3>
+      <p class="text-muted mb-4">Load our demo household data and explore all features in under 60 seconds.</p>
+      <button class="btn btn-warning btn-lg px-5 fw-semibold" id="homeDemoBtn">
+        <i class="bi bi-lightning-charge me-2"></i>Load Demo & Explore
+      </button>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.getElementById('homeDemoBtn').addEventListener('click', async function() {
+  this.disabled = true;
+  this.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Loading...';
+  const r = await fetch('/appliances/load-demo', {method:'POST'});
+  if (r.ok) window.location.href = '/dashboard';
+});
+</script>
+{% endblock %}

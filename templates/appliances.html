@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+{% block title %}Appliance Tracker — Energy Advisor{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 px-md-4 py-4" style="max-width:1100px; margin:0 auto;">
+
+  <!-- Header -->
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+    <div>
+      <h4 class="fw-bold mb-0"><i class="bi bi-plug text-success me-2"></i>Appliance Tracker</h4>
+      <small class="text-muted">Add your appliances to get an accurate energy analysis</small>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <button class="btn btn-sm btn-outline-warning" id="loadDemoBtn">
+        <i class="bi bi-lightning-charge me-1"></i>Load Demo
+      </button>
+      <button class="btn btn-sm btn-outline-danger" id="clearAllBtn">
+        <i class="bi bi-trash me-1"></i>Clear All
+      </button>
+      <a href="{{ url_for('main.dashboard') }}" class="btn btn-sm btn-success">
+        <i class="bi bi-speedometer2 me-1"></i>View Dashboard
+      </a>
+    </div>
+  </div>
+
+  <!-- Home Profile Card -->
+  <div class="card card-surface p-3 mb-4">
+    <h6 class="fw-semibold mb-3"><i class="bi bi-house-fill text-primary me-2"></i>Home Profile</h6>
+    <div class="row g-3">
+      <div class="col-sm-6 col-md-3">
+        <label class="form-label small text-muted">Household Name</label>
+        <input type="text"  class="form-control form-control-sm profile-field" data-key="name"
+               value="{{ profile.get('name','My Home') }}" placeholder="My Home">
+      </div>
+      <div class="col-sm-6 col-md-3">
+        <label class="form-label small text-muted">Family Members</label>
+        <input type="number" class="form-control form-control-sm profile-field" data-key="family_members"
+               value="{{ profile.get('family_members',2) }}" min="1" max="20">
+      </div>
+      <div class="col-sm-6 col-md-3">
+        <label class="form-label small text-muted">Home Type</label>
+        <select class="form-select form-select-sm profile-field" data-key="home_type">
+          {% for ht in ['1BHK Apartment','2BHK Apartment','3BHK Apartment','4BHK Apartment','Independent House','Villa','PG/Hostel','Office'] %}
+          <option value="{{ ht }}" {% if profile.get('home_type') == ht %}selected{% endif %}>{{ ht }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-6 col-md-3">
+        <label class="form-label small text-muted">City</label>
+        <input type="text" class="form-control form-control-sm profile-field" data-key="city"
+               value="{{ profile.get('city','') }}" placeholder="Mumbai">
+      </div>
+    </div>
+    <div class="row g-3 mt-1">
+      <div class="col-sm-6 col-md-4">
+        <label class="form-label small text-muted">Last Month's Actual Bill ({{ currency }})</label>
+        <input type="number" class="form-control form-control-sm profile-field" data-key="monthly_bill"
+               value="{{ profile.get('monthly_bill','') }}" placeholder="2500" min="0">
+      </div>
+      <div class="col-sm-6 col-md-2 d-flex align-items-end">
+        <button class="btn btn-sm btn-primary w-100" id="saveProfileBtn">
+          <i class="bi bi-save me-1"></i>Save Profile
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- ── ADD APPLIANCE FORM ──────────────────────────── -->
+    <div class="col-lg-4">
+      <div class="card card-surface p-3 sticky-top" style="top:80px;">
+        <h6 class="fw-semibold mb-3"><i class="bi bi-plus-circle text-success me-2"></i>Add Appliance</h6>
+
+        <!-- Quick catalogue -->
+        <div class="mb-3">
+          <label class="form-label small text-muted">Pick from catalogue</label>
+          <select class="form-select form-select-sm" id="cataloguePicker">
+            <option value="">— Select appliance —</option>
+            {% for cat in categories %}
+            <optgroup label="{{ cat }}">
+              {% for app in catalogue if app.category == cat %}
+              <option value="{{ app.id }}" data-name="{{ app.name }}" data-wattage="{{ app.wattage }}" data-category="{{ app.category }}">
+                {{ app.name }} ({{ app.wattage }}W)
+              </option>
+              {% endfor %}
+            </optgroup>
+            {% endfor %}
+          </select>
+        </div>
+
+        <form id="addApplianceForm">
+          <div class="mb-2">
+            <label class="form-label small text-muted">Appliance Name *</label>
+            <input type="text" class="form-control form-control-sm" id="appName" required placeholder="e.g. Air Conditioner">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small text-muted">Category</label>
+            <select class="form-select form-select-sm" id="appCategory">
+              {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small text-muted">Wattage (W) *</label>
+              <input type="number" class="form-control form-control-sm" id="appWattage" required min="1" placeholder="1500">
+            </div>
+            <div class="col-6">
+              <label class="form-label small text-muted">Quantity *</label>
+              <input type="number" class="form-control form-control-sm" id="appQty" required min="1" value="1" max="20">
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small text-muted">Hours used per day *</label>
+            <input type="number" class="form-control form-control-sm" id="appHours" required min="0.1" max="24" step="0.1" placeholder="8">
+          </div>
+
+          <!-- Live cost preview -->
+          <div class="alert alert-secondary py-2 small mb-3" id="costPreview">
+            Fill in wattage and hours to see cost preview
+          </div>
+
+          <button type="submit" class="btn btn-success w-100">
+            <i class="bi bi-plus-lg me-1"></i>Add Appliance
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ── APPLIANCE LIST ──────────────────────────────── -->
+    <div class="col-lg-8">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h6 class="fw-semibold mb-0">Your Appliances <span class="badge bg-secondary" id="appCount">{{ appliances|length }}</span></h6>
+        <div id="totalSummary" class="text-muted small"></div>
+      </div>
+
+      <div id="applianceList">
+        {% if appliances %}
+          {% for app in appliances %}
+          <div class="appliance-row card-surface p-3 mb-2 rounded-3 d-flex align-items-center gap-3" data-idx="{{ loop.index0 }}">
+            <div class="app-icon bg-warning-subtle text-warning rounded-2 p-2">
+              <i class="bi bi-plug-fill"></i>
+            </div>
+            <div class="flex-grow-1">
+              <div class="fw-semibold small">{{ app.name }} <span class="badge bg-secondary ms-1">{{ app.category }}</span></div>
+              <div class="text-muted xsmall">{{ app.wattage }}W &times; {{ app.quantity }} &bull; {{ app.hours_per_day }}h/day</div>
+              <div class="text-warning xsmall fw-semibold">
+                {{ ((app.wattage * app.quantity * app.hours_per_day * 30) / 1000) | round(1) }} kWh/month &nbsp;
+                {{ currency }}{{ ((app.wattage * app.quantity * app.hours_per_day * 30 / 1000) * tariff_rate) | round(2) }}/month
+              </div>
+            </div>
+            <button class="btn btn-sm btn-outline-danger remove-btn" data-idx="{{ loop.index0 }}" title="Remove">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-center text-muted py-5" id="emptyState">
+            <i class="bi bi-plug display-4 opacity-25"></i>
+            <p class="mt-3">No appliances yet. Add your first appliance or
+              <button class="btn btn-sm btn-outline-warning" id="emptyDemoBtn">load demo data</button>
+            </p>
+          </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div><!-- /.row -->
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  const TARIFF  = {{ tariff_rate }};
+  const CURR    = "{{ currency }}";
+  let   appIdx  = {{ appliances|length }};
+
+  // Live cost preview
+  function updatePreview() {
+    const w = parseFloat(document.getElementById('appWattage').value) || 0;
+    const h = parseFloat(document.getElementById('appHours').value)   || 0;
+    const q = parseInt(document.getElementById('appQty').value)       || 1;
+    const prev = document.getElementById('costPreview');
+    if (w && h) {
+      const kwh  = (w * q * h * 30) / 1000;
+      const cost = kwh * TARIFF;
+      prev.innerHTML = `<strong>${kwh.toFixed(1)} kWh/month</strong> &approx; ${CURR}${cost.toFixed(2)}/month`;
+      prev.className = 'alert alert-success py-2 small mb-3';
+    }
+  }
+  ['appWattage','appHours','appQty'].forEach(id =>
+    document.getElementById(id).addEventListener('input', updatePreview));
+
+  // Catalogue picker → auto-fill form
+  document.getElementById('cataloguePicker').addEventListener('change', function() {
+    const opt = this.options[this.selectedIndex];
+    if (!opt.value) return;
+    document.getElementById('appName').value    = opt.dataset.name;
+    document.getElementById('appWattage').value = opt.dataset.wattage;
+    document.getElementById('appCategory').value= opt.dataset.category;
+    document.getElementById('appHours').value   = '';
+    updatePreview();
+  });
+
+  // Add appliance
+  document.getElementById('addApplianceForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const data = {
+      id:           document.getElementById('cataloguePicker').value || '',
+      name:         document.getElementById('appName').value.trim(),
+      category:     document.getElementById('appCategory').value,
+      wattage:      document.getElementById('appWattage').value,
+      quantity:     document.getElementById('appQty').value,
+      hours_per_day:document.getElementById('appHours').value,
+    };
+    const res = await fetch('/appliances/add', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(data),
+    });
+    const json = await res.json();
+    if (!res.ok) { alert(json.error); return; }
+
+    // Add row to DOM
+    const kwh  = (data.wattage * data.quantity * data.hours_per_day * 30) / 1000;
+    const cost = kwh * TARIFF;
+    const list = document.getElementById('applianceList');
+    const empty= document.getElementById('emptyState');
+    if (empty) empty.remove();
+
+    const row = document.createElement('div');
+    row.className = 'appliance-row card-surface p-3 mb-2 rounded-3 d-flex align-items-center gap-3';
+    row.dataset.idx = appIdx;
+    row.innerHTML = `
+      <div class="app-icon bg-warning-subtle text-warning rounded-2 p-2"><i class="bi bi-plug-fill"></i></div>
+      <div class="flex-grow-1">
+        <div class="fw-semibold small">${data.name} <span class="badge bg-secondary ms-1">${data.category}</span></div>
+        <div class="text-muted xsmall">${data.wattage}W &times; ${data.quantity} &bull; ${data.hours_per_day}h/day</div>
+        <div class="text-warning xsmall fw-semibold">${kwh.toFixed(1)} kWh/month &nbsp; ${CURR}${cost.toFixed(2)}/month</div>
+      </div>
+      <button class="btn btn-sm btn-outline-danger remove-btn" data-idx="${appIdx}" title="Remove"><i class="bi bi-trash"></i></button>
+    `;
+    list.appendChild(row);
+    appIdx++;
+    document.getElementById('appCount').textContent = json.count;
+    this.reset();
+    document.getElementById('cataloguePicker').value = '';
+    document.getElementById('costPreview').innerHTML  = 'Fill in wattage and hours to see cost preview';
+    document.getElementById('costPreview').className  = 'alert alert-secondary py-2 small mb-3';
+  });
+
+  // Remove appliance (event delegation)
+  document.getElementById('applianceList').addEventListener('click', async function(e) {
+    const btn = e.target.closest('.remove-btn');
+    if (!btn) return;
+    const idx = btn.dataset.idx;
+    const res = await fetch(`/appliances/remove/${idx}`, {method:'DELETE'});
+    if (res.ok) btn.closest('.appliance-row').remove();
+    // Reload to re-index
+    location.reload();
+  });
+
+  // Clear all
+  document.getElementById('clearAllBtn').addEventListener('click', async function() {
+    if (!confirm('Remove all appliances?')) return;
+    await fetch('/appliances/clear', {method:'POST'});
+    location.reload();
+  });
+
+  // Load demo (multiple buttons)
+  ['loadDemoBtn','emptyDemoBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', async () => {
+      await fetch('/appliances/load-demo', {method:'POST'});
+      location.reload();
+    });
+  });
+
+  // Save profile
+  document.getElementById('saveProfileBtn').addEventListener('click', async function() {
+    const data = {};
+    document.querySelectorAll('.profile-field').forEach(el => data[el.dataset.key] = el.value);
+    const res  = await fetch('/profile/update', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(data),
+    });
+    if (res.ok) {
+      this.innerHTML = '<i class="bi bi-check-lg me-1"></i>Saved!';
+      this.classList.replace('btn-primary','btn-success');
+      setTimeout(() => {
+        this.innerHTML = '<i class="bi bi-save me-1"></i>Save Profile';
+        this.classList.replace('btn-success','btn-primary');
+      }, 2000);
+    }
+  });
+})();
+</script>
+{% endblock %}
